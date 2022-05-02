@@ -1,0 +1,789 @@
+This guide will help you for *nix (Ubuntu, Debian), and MacOS (11.1), and for all supported clients: Classic - TBC - WotLK.
+
+For other environments (like FreeBSD, ARM and similar), consider reaching out on https://discord.gg/Dgzerzb[Discord] for assistance.
+
+For older versions of Mac OS X (10.6 & 10.7) take a look https://github.com/cmangos/issues/wiki/Build-CMaNGOS-for-Mac-OS-X[here] in addition to this guide.
+
+These installation instructions are expected to be current, so please read through every step again to ensure that you didn't skip or misunderstand something before going to https://discord.gg/Dgzerzb[Discord] for help.
+
+If you run into issues during installation or need help understanding one of the following steps, please visit https://discord.gg/Dgzerzb[Discord] to look for solutions and ask questions.
+
+
+
+Addresses
+---------
+
+ * General -> https://cmangos.net[site] | https://github.com/cmangos[github org] | https://github.com/cmangos/issues/issues[bug tracker] | https://discord.gg/Dgzerzb[discord]  
+ * Classic -> https://github.com/cmangos/classic-db/issues[forum] | https://github.com/cmangos/mangos-classic.git[core repo] | https://github.com/cmangos/classic-db.git[database repo] | https://github.com/cmangos/classic-db/releases/tag/classic-db_PreBuild[latest database release] | https://github.com/cmangos/mangos-classic/releases/tag/Last_mangos-classic_PreBuild[latest core release]
+ * TBC -> https://github.com/cmangos/tbc-db/issues[forum] | https://github.com/cmangos/mangos-tbc.git[core repo] | https://github.com/cmangos/tbc-db.git[database repo] | https://github.com/cmangos/tbc-db/releases/tag/tbc-db_PreBuild[latest database release] | https://github.com/cmangos/mangos-tbc/releases/tag/Last_mangos-tbc_PreBuild[latest core release] 
+ * WotLK -> https://github.com/cmangos/wotlk-db/issues[forum] | https://github.com/cmangos/mangos-wotlk.git[core repo] | https://github.com/cmangos/wotlk-db.git[database repo] | https://github.com/cmangos/wotlk-db/releases/tag/wotlk-db_PreBuild[latest database release] | https://github.com/cmangos/mangos-wotlk/releases/tag/Last_mangos-wotlk_PreBuild[latest core release]
+
+Software requirements (General)
+-------------------------------
+
+Game client of:
+
+ * World of Warcraft Classic (1.12.x) for cmangos-classic
+ * World of Warcraft TBC (2.4.3) for cmangos-tbc
+ * World of Warcraft WotLK (3.3.5a) for cmangos-wotlk
+
+Software requirements (Linux distros)
+----------------------------
+
+You will need Git, GCC, CMake, MySQL, Boost and a few libraries.
+
+### Ubuntu (20.04)
+
+  sudo apt install build-essential gcc g++ automake git-core autoconf make patch libmysql++-dev mysql-server libtool libssl-dev grep binutils zlibc libbz2-dev cmake libboost-all-dev
+
+### Debian
+
+  apt install grep build-essential gcc g++ automake git-core autoconf make patch cmake libmariadb-dev libmariadb-dev-compat mariadb-server libtool libssl-dev binutils zlibc libc6 libbz2-dev subversion libboost-all-dev
+
+### Fedora 32
+
+  dnf install git make cmake gcc patch autoconf mariadb-server mariadb-devel libtool zfstream gcc-c++ subversion boost-devel boost-static
+
+### Arch Linux
+
+  pacman -Syu base-devel git cmake mariadb mariadb-libs boost boost-libs
+
+_Note: precompiled headers require a cmake that is version 3.16 or newer. You can compile from source or get binary releases on this page:_
+https://cmake.org/download/
+
+_Note: Some distributions ship with very old but guaranteed stable packages. CMaNGOS may require more recent versions of these packages._
+
+_Note: CMaNGOS links against static Boost libraries. Make sure you have static Boost libraries installed._
+
+Software requirements (MacOS)
+----------------------------
+
+You will need https://developer.apple.com/xcode/[Xcode] and https://brew.sh/[Homebrew] installed to follow this guide.
+
+Install dependencies as follows
+
+  xcode-select --install
+  brew install cmake boost mysql@5.7
+
+Essentials
+----------
+
+CMaNGOS::
+  is the server, also called "core", which manages all the game inquiries and accesses your SQL database to get the information needed.
+
+ScriptDev2::
+  is a library consisting of C++ scripts that handles special world events and quests, as well as complex dungeon & raid encounters.
+__AS OF 11/1/2015 ScriptDev2 HAS BEEN INTEGRATED INTO THE "CORE"__
+
+ACID::
+  stands for "Advanced Creature Intelligence Database". Also referred to as "EAI" (EventAI). It is data that defines and handles the behaviors of most creatures in the world. https://github.com/cmangos/issues/wiki/creature_ai_scripts[ACID], https://github.com/cmangos/issues/wiki/dbscripts[DBScripts], and ScriptDev2 all complement each other, so you should consider all three options when creating scripts.
+__AS OF 10/2016 ACID HAS BEEN INTEGRATED INTO THE "DATABASES"__
+
+The "world db" in the context of a CMaNGOS installation is usually referring to the database which contains all of the content of the game world run by CMaNGOS.
+
+CMaNGOS databases::
+  cMaNGOS provides 3 different content databases depending on the core version:
+  - https://github.com/cmangos/wotlk-db[WotLK-DB] (for WotLK - 3.3.5a)
+  - https://github.com/cmangos/tbc-db[TBC-DB] (for TBC - 2.4.3)
+  - https://github.com/cmangos/classic-db[Classic-DB] (for Classic - 1.12.1)
+
+World Of Warcraft Client::
+  is a client to connect to the server. It's your own copy of the game.
+
+
+Tools
+-----
+
+Git::
+  is a free distributed revision control or source code management tool which allows you to easily manage a virtual filesystem. With this tool, you can download or "clone" the CMaNGOS code.
+
+CMAKE::
+  its the most used tools that help to keep this project cross-platform.
+
+Microsoft Visual Studio::
+  is used to created, modify and compile the code using C and C++ programming languages. With this tool, you'll compile CMaNGOS and ScriptDev2 on Windows.
+
+MySQL server::
+  is a relational database management system (RDBMS) that runs as a server providing multi-user access to a number of databases. After you've created the databases and imported the data, they will contain your entire world for World of Warcraft.
+
+MySQL client::
+  allows you to connect to the MySQL server by providing an easy-to-use interface to import and change the data in the database.
+
+
+How things fit together
+-----------------------
+
+The following parts exist:
+
+ - Server services: The binary files +mangosd(.exe)+ and +realmd(.exe)+ manage the communication with the client
+ - World database: This database is filled by the database provider and contains content like NPCs, quests and objects
+ - Characters database: Contains the information about characters like player-name, level and items
+ - Realmd database: This database contains account-information (account-name, password and such)
+ - Client: Which will, with adapted *realmlist*, connect to your server
+
+
+Get the remote data to your system
+----------------------------------
+
+It is a good idea to start off your installation with some basic directory structure. See the below options depending on your operating system and follow along.
+
+#### For Windows
+
+https://github.com/cmangos/issues/wiki/Detailed-installation-guide-for-Microsoft-Windows[CMaNGOS Installation Guide for Windows ]
+
+For this guide we will assume that you will use +C:\Mangos+ as base directory under which you put everything.
+
+All shell commands are expected to be typed from a *Git bash* started from the +C:\Mangos+ directory. To do so, right-click onto +C:\Mangos+ in the windows explorer, and select +Git bash here+ from the context menu.
+
+#### For *nix
+
+create a new user to run your mangos server under
+
+ useradd -m -d /home/mangos -c "MaNGOS" -U mangos
+
+This guide assumes you will use this new user personal folder (+/home/mangos+) as a base folder under which you will put everything.
+
+ cd /home/mangos
+
+
+Clone CMaNGOS
+~~~~~~~~~~~~~
+
+After having opened Git bash in the right folder, simply type:
+
+ * Classic:
+
+ git clone https://github.com/cmangos/mangos-classic.git mangos
+
+ * The Burning Crusade:
+
+ git clone https://github.com/cmangos/mangos-tbc.git mangos
+
+ * Wrath of the Lich King:
+
+ git clone https://github.com/cmangos/mangos-wotlk.git mangos
+
+Submit this git command with enter/return. This will take a little time to complete, but afterwards you will have created a sub-directory named +mangos+ into which the CMaNGOS sources are cloned.
+
+A simple https://youtu.be/At3VUI9fOq4[video] of the process
+
+
+Clone database for your CMaNGOS version
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Classic-DB
+^^^^^^^^^^
+* Open ++C:\Mangos++ with git bash.
+
+ git clone https://github.com/cmangos/classic-db.git
+
+This will create a new subfolder ++classic-db++ in which the Classic-DB SQL-files are located.
+
+TBC-DB
+^^^^^^
+* Open ++C:\Mangos++ with git bash.
+
+ git clone https://github.com/cmangos/tbc-db.git
+
+This will create a new subfolder ++tbc-db++ in which the TBC-DB SQL-files are located.
+
+WotLK-DB
+^^^^^^^^
+* Open ++C:\Mangos++ with git bash.
+
+ git clone https://github.com/cmangos/wotlk-db.git
+
+This will create a new subfolder ++wotlk-db++ in which WOTLK-DB SQL-files are located.
+
+Directory structure
+~~~~~~~~~~~~~~~~~~~
+
+Now you should have the following subfolders:
+
+ - ++mangos++ (containing the sources of CMaNGOS)
+ - ++classic-db++ OR ++tbc-db++ OR ++wotlk-db++ OR ++Database++ containing the content of your database-provider
+
+For windows we suggest creating an additional ++run++ folder, on *nix and MacOS this can be useful if you don't want to install to ++/opt++ or so
+
+ - ++run++
+
+For *nix, MacOS, or cmake compile we suggest creating an additional ++build++ folder, this is not required for Visual Studio
+
+ - ++build++
+
+
+Compiling CMaNGOS
+-----------------
+
+Installing and Configuring boost (*nix and MacOS)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The CMaNGOS cmake scripts should automatically detect the location of your boost installation, and configure the build accordingly.  If it is not detected, please ensure that your BOOST_ROOT environment variable is set properly.
+
+On most *nix you just have to install boost development libraries from your distribution package repositories.
+
+On Debian and Ubuntu you can simply install the ++libboost-all-dev++ meta-package. On Fedora there should be a package named ++boost-devel++ (untested). If you followed the https://github.com/cmangos/issues/wiki/Installation-Instructions#software-requirements-nix[Software requirements (*nix)] step above you should have the respective package installed already.
+
+On MacOS, add the boost path as an environment variable
+
+  echo "export DYLD_LIBRARY_PATH=/usr/local/opt/boost/lib:DYLD_LIBRARY_PATH" >> ~/.zshrc"
+  source ~/.zshrc
+
+For instructions on how to compile boost from source code or general information, see the boost http://www.boost.org/more/getting_started/index.html[Getting Started] guide.
+
+Installing and Configuring boost (Windows)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Video Guide::
+
+- https://youtu.be/lxHTOM9KZak[Download prebuild boost binaries]
+- https://youtu.be/uBe2GIW0Af4[Set BOOST_ROOT environment variable]
+
+Step-by-step Guide::
+
+- Go to https://sourceforge.net/projects/boost/files/boost-binaries
+- *Or* https://cmangos.net/archive/showthread.php?tid=7365[compile yourself]
+ * boost version older than 1.66 will throw "unknown compiler" errors when using VS 2017, ignore it.
+- Download the correct version as indicated in the table below *or* the ++boost_x_xx_x-bin-msvc-all-32-64.7z++ (the x_xx_x part is the boost version). If you need the Win32 or x64 version depends on what architecture you would like your compiled server executable to use. For most people x64 is fine.
+ * Note: *This has nothing to do with your Windows version*, apart from the fact that 64bit executables will not run on a 32bit Windows. It is very unlikely you have a 32bit OS but if you want to make sure that you have a 64bit one press <Win>+<Pause>.
+ *  Note: You can install both the Win32 and the x64 binaries into the same directory, in case you want to switch build architectures. Visual Studio will automatically select the correct version.
+
+[width="40%",cols=">s,^2e,^2e",frame="topbot",options="header"]
+|======================
+|         |Win32                         |x64
+|VS 2015  |boost_x_xx_x-msvc-14.0-32.exe |boost_x_xx_x-msvc-14.0-64.exe
+|VS 2017  |boost_x_xx_x-msvc-14.1-32.exe |boost_x_xx_x-msvc-14.1-64.exe
+|======================
+
+- Install the downloaded binaries.
+- Go to the *PC Properties* (press *<Win>+<Pause>*)
+- Click on *Advanced System Settings*
+- Click on *Environment Variables*
+- At the bottom under *System variables* click *New*
+ * Name: *BOOST_ROOT*
+ * Value: *C:\local\boost_x_xx_x* _Replace the x with the version number you downloaded, e.g. boost_1_75_0._
++
+--
+  - If you changed the path while installing the binaries, you will have to do that here as well.
+--
+ * Confirm
+- To make sure all programs are aware of the added environment variable reboot your system.
+
+Additional remarks regarding boost for advanced users (Windows)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+If you are not using cmake, the built-in project files assume that BOOST_ROOT environment variable is set.
+
+If you have already boost in another folder schema you can also define 'BOOST_LIBRARYDIR' to point to the right folder. Then only win32 or x64 will work according to the file you have on that folder. Point BOOST_LIBRARYDIR to the folder where the dll and lib files are, usually a subfolder of your boost root folder, e. g. the subfolder lib32-msvc-14.1.
+
+If you are using cmake to generate a solution and project files, the CMaNGOS cmake scripts should automatically detect the location of your boost installation, and configure the build accordingly.  If it is not detected, please ensure that your BOOST_ROOT environment variable is set properly.
+
+For instructions on how to compile boost from source code or general information, see the boost http://www.boost.org/more/getting_started/index.html[Getting Started] guide.
+
+Note: In a typical boost installation environment with Visual Studio, the user will configure their Visual Studio property sheets to point to the boost installation.  This will allow boost to be found by all projects on that system.  For information on configuring property sheets, look https://msdn.microsoft.com/en-us/library/669zx6zc.aspx[here].
+
+If you're experiencing issues with CMake (The following Boost libraries could not be found), you will have to rename folder in boost directory.
+
+ (boost\lib32-msvc-14.1 -> boost\lib)
+
+Compiling CMaNGOS (Windows)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+A https://youtu.be/KlRM18SVCQA[video] of the build process is now available.
+
+* Launch cmake
+* Set the source bin to C:\Mangos\mangos
+* Set the destination folder to C:\Mangos\mangos\bin\buildir (create that folder if it doesn't exist)
+* Tick 'BUILD_EXTRACTORS' in CMake (Buildings / Cameras / dbc / maps / mmaps / vmaps)
+* Click 'Configure' button and set your compiler version and platform (note: platform is set to Win32 by default. Set it to x64 if you're using 64bit Windows.)
+* Select your options then click another time on 'Configure' button
+* Click 'Generate' button
+* If you get any errors messages run File -> Delete Cache and try to configure CMake again.
+* Now you can click on 'Open' button or go to C:\Mangos\mangos\bin\buildir and click on the .sln file
+* Wait for Visual Studio to finish loading.
+* Open the menu "Build" -> "Configuration Manager"
+  - Choose "Release" in the drop down box for "Active Solution Configuration"
+  - The drop down box "Active Solution Platform" should be set to "Win32" by default. Change it to "x64" if you want to compile 64bit executables. (This setting has to correspond with the boost version you installed.)
+  - Close the window
+* Click the menu "Build" -> "Build Solution"
+  - This will take some time.
+  - You might get some warning messages. Don't worry about it, that's normal.
+  - You must not get any error messages, although if you do so, you could click the menu "Build" -> "Clean Solution" to restart the compile.
+  - If you get error messages saying some boost files cannot be found, you may need to restart your Visual Studio and/or your computer for the environment variables to be set.
+
+If you cannot solve an error, please use the official forums or IRC channels to ask for help
+
+Compiling CMaNGOS (*nix & MacOS)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+We assume you have followed the instructions above, i.e. created the ++mangos++ user and cloned the core repository into ++/home/mangos/mangos++. Adjust the paths if your setup is different.
+
+* Create the ++build++ folder:
+
+ mkdir /home/mangos/build
+
+* Enter the ++build++ folder:
+
+ cd /home/mangos/build
+
+* Invoke ++cmake ../mangos++, suggested options are:
+  - ++-DCMAKE_INSTALL_PREFIX=\../mangos/run++ to install into ++/home/mangos/mangos/run++ folder, by default this will install to ++/opt/mangos++
+  - ++-DPCH=1++ to compile with PCH mode (much faster after updates).
+  - ++-DDEBUG=0++ to remove debug mode from compiling (recommended)
+  - ++-DBUILD_PLAYERBOT=ON++ to build with playerbots enabled
+  - Switch compiler. If for whatever reason you want to use another compiler add two options like this:
+    ** ++-DCMAKE_C_COMPILER=/path/to/compiler++
+    ** ++-DCMAKE_CXX_COMPILER=/path/to/compiler++
+  - *Examples:*
+    ** Just want to compile CMaNGOS (e.g. for updates)
+
+ cmake ../mangos -DCMAKE_INSTALL_PREFIX=\../mangos/run -DPCH=1 -DDEBUG=0
+
+    ** Want compile CMaNGOS & the map extraction tools (recommended for first time setup)
+
+ cmake ../mangos -DCMAKE_INSTALL_PREFIX=\../mangos/run -DBUILD_EXTRACTORS=ON -DPCH=1 -DDEBUG=0
+
+    ** Want compile CMaNGOS & the map extraction tools & playerbots (playerbots let players summon other characters from their account as bots)
+
+ cmake ../mangos -DCMAKE_INSTALL_PREFIX=\../mangos/run -DBUILD_EXTRACTORS=ON -DPCH=1 -DDEBUG=0 -DBUILD_PLAYERBOT=ON
+
+    ** Want to switch to gcc 9
+
+ cmake ../mangos -DCMAKE_C_COMPILER=gcc-9 -DCMAKE_CXX_COMPILER=g++-9
+
+* Invoke ++make++ to compile CMaNGOS and ScriptDev2
+
+ make
+
+  - You may define the number of threads for faster compilation (e.g. ++make -j8++ for 8 threads)
+  - There is currently a bug in GCC 11.2 which causes GCC to fail compiling CMaNGOS. You can downgrade or upgrade GCC to circumvent this, or you can compile CMaNGOS with a different compiler like clang
+
+* Copy the compiled files to the installation directory (++/home/mangos/mangos/run++) by running the following command:
+
+ make install
+
+* Go the configuration directory and copy the config files to their correct names:
+
+ cd /home/mangos/mangos/run/etc
+ cp mangosd.conf.dist mangosd.conf
+ cp realmd.conf.dist realmd.conf
+
+Install CMaNGOS binary files (Windows)
+--------------------------------------
+* Transfer the files from your compile folder (likely ++C:\Mangos\mangos\bin\Win32_Release++) into ++C:\Mangos\run++
+* Go to ++C:\Mangos\mangos\src\game\AuctionHouseBot++ and copy ++ahbot.conf.dist.in++ to ++C:\Mangos\run++ and rename it to ++ahbot.conf++
+* If you compiled project with the PlayerBots enabled, go to ++C:\Mangos\mangos\src\game\PlayerBot++ and copy ++playerbot.conf.dist.in++ to ++C:\Mangos\run++ and rename it to ++playerbot.conf++
+
+Extract files from the client
+-----------------------------
+
+*Note:* The extractors are compiled only if you pass the ++-DBUILD_EXTRACTORS=ON++ option to ++cmake++ during compilation.
+
+Note that extracting *mmaps* might take a long time depending on your CPU, you will want to give it as many CPU cores as you can. While *mmaps* are optional, their use is advised, as they improve AI pathfinding. You will be prompted whether you want to extract them or not by the extraction script.
+
+*Note:* The extractors work only on the system on which they are compiled on. If you have your client files on Windows but built CMaNGOS on Linux, you can download pre-compiled Extractors depending on your version from:
+
+* https://github.com/cmangos/mangos-classic/releases/tag/Last_mangos-classic_PreBuild[Classic Server Release]
+* https://github.com/cmangos/mangos-tbc/releases/tag/Last_mangos-tbc_PreBuild[TBC Server Release]
+* https://github.com/cmangos/mangos-wotlk/releases/tag/Last_mangos-wotlk_PreBuild[WotLK Server Release]
+
+Extraction on Windows
+~~~~~~~~~~~~~~~~~~~~~
+
+* Copy the content of ++C:\Mangos\mangos\bin\Win32_Release\Extractors\++ into your ++C:\World of Warcraft++ folder
+* Run ++ExtractResources.sh++ from your ++C:\World of Warcraft++.
+
+For this you can open a "Git Bash" on your C:\World of Warcraft folder and type ++ExtractResources.sh++
+
+Depending on your installation settings, a simple double click onto the ++ExtractResources.sh++ file from your explorer might also work.
+
+* When finished, move the folders ++maps++, ++dbc++, and ++vmaps++ - optionally ++mmaps++ and ++Cameras++ - that have been created in your ++C:\World of Warcraft++ to your ++C:\Mangos\run++ (the buildings folder is not required and can be deleted).
+
+Extraction on *nix and MacOS
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If you followed this guide you should find all the extractor files in ++/home/mangos/mangos/run/bin/tools++.
+
+* Copy all of them over to your WoW client directory
+* Set the executable flag on the shell scripts:
+
+ chmod +x ExtractResources.sh MoveMapGen.sh
+
+* Make sure the `Data` directory starts with an uppercase `D` because extraction is case-sensitive on Linux
+
+* Run the data extraction:
+
+ ./ExtractResources.sh
+
+* When finished, move the folders ++maps++, ++dbc++, and ++vmaps++ - optionally ++mmaps++ and ++Cameras++ - that have been created to ++/home/mangos/mangos/run/bin++ (the buildings folder is not required and can be deleted).
+
+Further Information:
+~~~~~~~~~~~~~~~~~~~~~
+
+* https://github.com/cmangos/issues/wiki/MoveMapGen.exe[MoveMapGen.exe] - How to Improve Pathfinding
+
+Install databases
+-----------------
+For this section it is assumed you have already installed your MySQL server, and have a password for "root" user.
+
+*Following instruction are still working but included tool in database repository can now handle a full installation of the DB*
+
+To make use of some additional installation helper scripts it is HIGHLY suggested when installing MYSQL you include the command path to the BIN folder (Option during Install). If this option was not available or if you missed it please follow the instructions found http://dev.mysql.com/doc/mysql-windows-excerpt/5.1/en/mysql-installation-windows-path.html[here] before proceeding. If you don't have this configured properly then you will not be able to follow along with the command-line steps below in the guide because the command prompt will not recognize "mysql" as a valid command.
+
+Create empty databases
+~~~~~~~~~~~~~~~~~~~~~~
+Either use a GUI tool for mysql and open the SQL-files, or do it by command-line as this guide shows.
+
+From the C:\Mangos folder invoke (in Git bash):
+
+* ++mysql -uroot -p < mangos/sql/create/db_create_mysql.sql++
++
+And enter your password in the following dialogue (similar in all other next steps)
++
+This will create a user (name mangos, password mangos) with rights to the databases "mangos" (world-db), characters and realmd
+
+Initialize world database:
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+From the C:\Mangos folder invoke (in Git bash):
+
+* ++mysql -uroot -p classicmangos < mangos/sql/base/mangos.sql++
+
+**If you're working with mangos-tbc:**
+
+* ++mysql -uroot -p tbcmangos < mangos/sql/base/mangos.sql++
+
+**If you're working with mangos-woltk:**
+
+* ++mysql -uroot -p wotlkmangos < mangos/sql/base/mangos.sql++
++
+This will create an empty world database.
+
+Initialize characters database:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+From the C:\Mangos folder invoke (in Git bash):
+
+* ++mysql -uroot -p classiccharacters < mangos/sql/base/characters.sql++
+
+**If you're working with mangos-tbc:**
+
+* ++mysql -uroot -p tbccharacters < mangos/sql/base/characters.sql++
+
+**If you're working with mangos-woltk:**
+
+* ++mysql -uroot -p wotlkcharacters < mangos/sql/base/characters.sql++
++
+This will create an empty characters database.
+
+Initialize logs database:
+~~~~~~~~~~~~~~~~~~~~~~~~~
+From the C:\Mangos folder invoke (in Git bash):
+
+* ++mysql -uroot -p classiclogs < mangos/sql/base/logs.sql++
+
+**If you're working with mangos-tbc:**
+
+* ++mysql -uroot -p tbclogs < mangos/sql/base/logs.sql++
+
+**If you're working with mangos-woltk:**
+
+* ++mysql -uroot -p wotlklogs < mangos/sql/base/logs.sql++
++
+This will create an empty logs database.
+
+Initialize realmd database:
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+From the C:\Mangos folder invoke (in Git bash):
+
+* ++mysql -uroot -p classicrealmd < mangos/sql/base/realmd.sql++
+
+**If you're working with mangos-tbc:**
+
+* ++mysql -uroot -p tbcrealmd < mangos/sql/base/realmd.sql++
+
+**If you're working with mangos-wotlk:**
+
+* ++mysql -uroot -p wotlkrealmd < mangos/sql/base/realmd.sql++
++
+This will create an empty realmd database.
+
+Metrics database:
+~~~~~~~~~~~~~~~~~
+
+For real-time metrics we suggest looking into InfluxDB and Grafana. The core supports posting HTTP data to a websocket in InfluxDB format.
+
+In the configuration file all that is required is to fill out the following based on your connection in mangosd.conf:
+
+Metric.Enable = 0
+
+Metric.Address = "127.0.0.1"
+
+Metric.Port = 8086
+
+Metric.Database = "perfd"
+
+Metric.Username = ""
+
+Metric.Password = ""
+
+The rest of the information can be found in the appropriate InfluxDB and Grafana documentations, which are well maintained.
+
+Fill world database:
+~~~~~~~~~~~~~~~~~~~~
+*Support for cmangos databases.*
+
+From the C:\Mangos folder invoke (in Git bash or depending on installation with double-click!)
+
+* ++cd classic-db++, ++cd tbc-db++ OR ++cd wotlk-db++ (choose the one appliciaple to your situation)
+* ++./InstallFullDB.sh++
++
+This will create a config file named "InstallFullDB.config", looking like:
++
+-----------------------
+####################################################################################################
+# This is the config file for the './InstallFullDB.sh' script
+#
+# You need to insert
+#   MANGOS_DBHOST:	Your MANGOS database host
+#   MANGOS_DBNAME:	Your MANGOS database schema
+#   MANGOS_DBUSER:	Your MANGOS username
+#   MANGOS_DBPASS:	Your MANGOS password
+#   CORE_PATH:    	Your path to core's directory
+#   MYSQL:        	Your mysql command (usually mysql)
+#
+####################################################################################################
+
+## Define the host on which the mangos database resides (typically localhost)
+MANGOS_DBHOST="localhost"
+
+## Define the database in which you want to add clean DB
+MANGOS_DBNAME="classicmangos" **("tbcmangos" if you're working with mangos-tbc)**
+
+## Define your username
+MANGOS_DBUSER="mangos"
+
+## Define your password (It is suggested to restrict read access to this file!)
+MANGOS_DBPASS="mangos"
+
+## Define the path to your core's folder
+##   If set the core updates located under sql/updates/mangos from this mangos-directory will be added automatically
+CORE_PATH=""
+
+## Define your mysql programm if this differs
+MYSQL="mysql"
+
+# Enjoy using the tool
+-----------------------
+
+* Change configuration in any text-editor
++
+With the default configuration, you only need to change CORE_PATH to:
++
+-----------------------
+CORE_PATH="/c/Mangos/mangos"
+(for *nix /home/<USER_NAME>/mangos/mangos)
+-----------------------
+*
+You may actually have to set ++CORE_PATH="../mangos"++ (assuming default paths from this guide), if the tilde is not properly resolved into your home folder path, causing InstallFullDB.sh to complain about not finding "/home/mangos/mangos". Tested on openSUSE 12.3.
+
+* Now the helper tool is configured, and you only need to run the helper script, whenever you want to set your world database to a clear state!
+* ++bash ./InstallFullDB.sh++
++
+And check the output if the database could be set up correctly. If the helper script complains about not finding the config file, just open InstallFullDB.sh in a text editor and set
++
+-----------------
+SCRIPT_FILE="./InstallFullDB.sh"
+CONFIG_FILE="./InstallFullDB.config"
+-----------------
+
+* You can now run the script again, and it should start filling your world database.
+
+* ++cd ../..++
+
+If you get an error saying `./InstallFullDB.sh: line 126: mysql: command not found` then you need to add mysql.exe to the PATH variable. (Windows + Pause -> Advanced System Settings -> Environment Variables -> System Variables -> Edit Path and add the location of your mysql.exe)
+
+Basic concept of manual database filling
+---------------------------------
+The database providers provide
+
+A full-dump release file::
+  This file contains the whole database content of one point
+Updatepacks::
+  An updatepack consist of
+  - collected core updates for the mangos (world) database
+  - collected core updates for the characters database
+  - collected core updates for the realmd database
+  - content fixes
+
+So you need to:
+
+* Apply the latest release file
+* Apply all following updatepack files (always corepatches before updatepacks)
+* Apply the remaining updates from the core (located in C:\Mangos\mangos\sql\updates
+
+* Note: For those wishing to run the core in debug mode, InstallFullDB.sh have a hidden config option for LOCALES="NO" which does not install locale translations and significantly lowers core load time when repeatedly restarting. Only recommended for developers.
+---------------------------------
+
+Configuring CMaNGOS
+--------------------
+This part should be an extra wiki-page: Meaning of config files from mangos/sd2
+
+With the default installations, you should get a working environment out of the box :)
+
+
+(OPTIONAL) Update *.conf files
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+You will need to manually update the configuration files within your "run" directory (ie C:\Mangos\run ).
+
+The files are:
+
+* mangosd.conf: Holds configuration for the mangosd executable
+* realmd.conf: Holds configuration for the realmd executable
+* (Very optional) ahbot.conf: Holds configuration for AHBot (by default disabled)
+* (optional, only if you enabled PlayerBots during compilation) playerbot.conf: Holds configuration for PlayerBots (by default disabled)
+
+Most important to configure are the database settings. You will need this if you decided to use a different password/user then the "default" combination of mangos/mangos.
+
+These settings are relatively self-explanatory. You should pay attention mainly to the values of "LoginDatabaseInfo", "WorldDatabaseInfo", and "CharacterDatabaseInfo" found in your mangosd and realmd configuration files.
+
+
+(OPTIONAL) Update realmd.realmlist
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+You need to change this only if you changed the mangosd.conf settings "WorldServerPort" or "RealmID"
+
+This information is required so that the realmd "knows" to which mangosd he should forward a player after authentication, so if you want to use your server outside itself (e.g. on your LAN) please change ++127.0.0.1++ by your server ip !
+
+Apply code to realmd database, adapt to your wishes
+
+ DELETE FROM realmlist WHERE id=1;
+ INSERT INTO realmlist (id, name, address, port, icon, realmflags, timezone, allowedSecurityLevel)
+ VALUES ('1', 'MaNGOS', '127.0.0.1', '8085', '1', '0', '1', '0');
+
+
+Where of course the data must match the configs:
+
+* port (above 8085) must match the value in the mangosd.conf (Config option: "WorldServerPort")
+* id (above 1) must match the value in the mangosd.conf (Config option: "RealmID")
+
+
+Configuring your WoW-Client
+---------------------------
+* Copy ++C:\World Of Warcraft\Data\enEN\realmlist.wtf++ to ++realmlist.old++ within the same folder
+
+Your locale folder may be named differently according to your region ("enUS", "enGB", "frFR", "deDE", etc)
+
+* Open ++realmlist.wtf++ in Notepad and change the contents to the following:
+
+ set realmlist 127.0.0.1
+
+*Always use the wow.exe and NOT the launcher to start your WoW-Client*
+
+
+Running your Server
+-------------------
+
+On Windows system launch ++C:\Mangos\run\mangosd.exe++ and ++C:\Mangos\run\realmd.exe++
+
+On *nix run the corresponding binary files :
+
+ /home/mangos/mangos/run/bin/mangosd -c /home/mangos/mangos/run/etc/mangosd.conf -a /home/mangos/mangos/run/etc/ahbot.conf
+
+ /home/mangos/mangos/run/bin/realmd -c /home/mangos/mangos/run/etc/realmd.conf
+
+
+#### Tip1
+**Don't run mangosd or realmd as root !**
+
+ su mangos
+
+This command will connect you as *mangos* user.
+
+#### Tip2
+you can run mangosd and realmd in separate screens
+
+ exec screen -dmS mangosd /home/mangos/mangos/run/bin/mangosd -c /home/mangos/mangos/run/etc/mangosd.conf -a /home/mangos/mangos/run/etc/ahbot.conf
+
+ exec screen -dmS realmd /home/mangos/mangos/run/bin/realmd -c /home/mangos/mangos/run/etc/realmd.conf
+
+
+#### Tip3
+if you want to start mangosd and realmd at your server boot, you can use a cron task. create a ++/home/mangos/cmangos-launcher.sh++ file with this content :
+
+  #!/bin/bash
+  exec screen -dmS mangosd /home/mangos/mangos/run/bin/mangosd -c /home/mangos/mangos/run/etc/mangosd.conf -a /home/mangos/mangos/run/etc/ahbot.conf++
+  exec screen -dmS realmd /home/mangos/mangos/run/bin/realmd -c /home/mangos/mangos/run/etc/realmd.conf++
+
+and then, as ++mangos++ user, run ++crontab -e++ and add this line :
+
+  @reboot /bin/bash /home/mangos/cmangos-launcher.sh
+
+It'll run this script at your server boot.
+
+Alternatively you can https://github.com/cmangos/issues/wiki/Creating-a-systemd-service[create a systemd service] for CMaNGOS.
+
+
+Creating first account:
+-----------------------
+
+Once everything in mangosd has loaded, here are some commands you can use.
+
+In your Mangosd window, there is tons of text; not to worry, keep typing anyway, it doesn't matter
+
+#### Creating the actual account
+
+ account create [username] [password]
+
+Example:
+
+ account create MyNewAccount MyPassword
+
+#### Enabling expansions for a user
+
+ account set addon [username] [0 to 3]
+
+ * 0) Basic version
+ * 1) The Burning Crusade
+ * 2) Wrath of the Lich King
+
+Example:
+
+ account set addon MyNewAccount 2
+
+#### Changing GM levels
+
+ account set gmlevel [username] [0 to 3]
+
+ * 0) Player
+ * 1) Moderator
+ * 2) Game Master
+ * 3) Administrator
+
+Example:
+
+ account set gmlevel MyNewAccount 2
+
+#### Shutdown your server
+
+ .server shutdown [delay]
+
+The delay is the number of seconds
+
+
+First login:
+------------
+
+**Always use the wow.exe and NOT the launcher to start your WoW-Client**
+
+Start your WoW-Client with the wow.exe and login with your previously created account name (NOT email) and password.
+
+Note that if this account is GM-Account, you can use lots of nice commands to get around, (remark the . with which they all start) ie:
+
+* ++.tele <location>++
+* ++.lookup++
+* ++.npc info and .npc aiinfo++
+* ++.modify aspeed <rate>++
+* ++.gm fly on++ (note that although the command is available, it does not work on the classic core)
+
+
+*Enjoy running and messing with your CMaNGOS server!*
+
+
+
