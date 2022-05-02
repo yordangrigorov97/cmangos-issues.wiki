@@ -1,3 +1,5 @@
+todo: move things to separate glossary
+
 This guide will help you for *nix (Ubuntu, Debian), and MacOS (11.1), and for all supported clients: Classic - TBC - WotLK.
 
 For other environments (like FreeBSD, ARM and similar), consider reaching out on https://discord.gg/Dgzerzb[Discord] for assistance.
